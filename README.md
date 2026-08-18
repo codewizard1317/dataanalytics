@@ -25,7 +25,7 @@ A Python-based simulator that generates realistic, nested syndicate transaction 
 
 ## Installation
 ```bash
-git clone https://github.com/<your-username>/syndicate-kafka-simulator.git
-cd syndicate-kafka-simulator
+git clone https://github.com/<your-username>/dataanalytics.git
+cd dataanalytics
 pip install -r requirements.txt
 

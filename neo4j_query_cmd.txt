@@ -1,0 +1,54 @@
+CREATE (:Person {person_id:"P1", name:"Shubham"});
+CREATE (:Person {person_id:"P2", name:"Vinayak"});
+
+CREATE (:Account {account_id:"A1", account_type:"Checking", balance:5000});
+CREATE (:Account {account_id:"A2", account_type:"Savings", balance:10000});
+
+CREATE (:Bank {bank_id:"B1", name:"GlobalBank", country:"US"});
+CREATE (:Bank {bank_id:"B2", name:"ICICI", country:"India"});
+
+MATCH (src:Account)-[t:TRANSFERRED_TO]->(dst:Account)
+WHERE t.amount < 10000   // suspicious microtransactions
+WITH dst, COUNT(DISTINCT src) AS incoming_sources, SUM(t.amount) AS total_received
+WHERE incoming_sources >= 50   // threshold for starburst pattern
+RETURN dst.account_id AS suspicious_account,
+       incoming_sources,
+       total_received
+ORDER BY incoming_sources DESC;
+
+MATCH (a:Account)-[t:TRANSFER]->(b:Account)
+RETURN a, b, t LIMIT 50;
+
+MATCH p=()-[:TRANSFERRED_TO]->() RETURN p LIMIT 25;
+
+MATCH (n:Account) RETURN n LIMIT 25;
+
+MATCH (n:Bank) RETURN n LIMIT 25;
+
+MATCH (n:Person) RETURN n LIMIT 25;
+
+MATCH (a:Account)-[t:TRANSFERRED_TO]->(b:Account)
+RETURN a,b,t LIMIT 50;
+
+MATCH (a:Person)-[:TRANSFERRED_TO]->(b:Person)-[:TRANSFERRED_TO]->(c:Person)-[:TRANSFERRED_TO]->(a)
+RETURN a.name, b.name, c.name;
+
+MERGE (a:Person {name:"Alice"})
+MERGE (b:Person {name:"Bob"})
+MERGE (a)-[:TRANSFERRED_TO {amount:9900, timestamp:123456789}]->(b);
+
+MATCH (a:Person)-[:TRANSFERRED_TO]->(b:Person)-[:TRANSFERRED_TO]->(c:Person)-[:TRANSFERRED_TO]->(a)
+RETURN a.name, b.name, c.name;
+
+MATCH (a:Account)-[t1:TRANSFERRED_TO]->(b:Account)
+MATCH (b)-[t2:TRANSFERRED_TO]->(c:Account)
+MATCH (c)-[t3:TRANSFERRED_TO]->(a)
+RETURN a.id AS StartAccount,
+       b.id AS MiddleAccount,
+       c.id AS EndAccount,
+       t1.amount AS Amount1,
+       t2.amount AS Amount2,
+       t3.amount AS Amount3,
+       t1.timestamp AS Time1,
+       t2.timestamp AS Time2,
+       t3.timestamp AS Time3;

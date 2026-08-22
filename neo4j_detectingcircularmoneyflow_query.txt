@@ -1,0 +1,19 @@
+MATCH p=(a:Account)-[:TRANSFERRED_TO*3..6]->(a)
+RETURN a.id AS start_account, length(p) AS cycle_length, nodes(p) AS cycle_nodes
+LIMIT 25;
+
+// Base risk score: starburst detection
+MATCH (dst:Account)<-[t:TRANSFERRED_TO]-(src:Account)
+WHERE t.amount < 10000
+WITH dst, COUNT(DISTINCT src) AS incoming_sources, SUM(t.amount) AS total_received
+SET dst.risk_score = incoming_sources * 2 + (total_received / 10000)
+RETURN dst.id AS account, dst.risk_score
+ORDER BY dst.risk_score DESC
+LIMIT 20;
+
+// Increase risk for accounts in cycles
+MATCH (a:Account)-[:TRANSFERRED_TO*3..6]->(a)
+SET a.risk_score = coalesce(a.risk_score,0) + 50
+RETURN a.id AS account, a.risk_score
+ORDER BY a.risk_score DESC
+LIMIT 20;

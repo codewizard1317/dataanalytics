@@ -1,0 +1,34 @@
+// Detect 3-node circular flows
+MATCH path = (a:Account)-[:TRANSFERRED_TO]->(b:Account)-[:TRANSFERRED_TO]->(c:Account)-[:TRANSFERRED_TO]->(a)
+RETURN a.id AS start_account, 
+       b.id AS middle_account, 
+       c.id AS end_account, 
+       relationships(path) AS transfers
+LIMIT 50;
+
+MATCH cycle = (a:Account)-[:TRANSFERRED_TO*3..5]->(a)
+RETURN a.id AS account_in_cycle, 
+       length(cycle) AS cycle_length, 
+       relationships(cycle) AS transfers
+LIMIT 50;
+
+MATCH (a:Account)-[t:TRANSFERRED_TO]->(b:Account)
+WITH a, SUM(t.amount) AS total_out, COUNT(DISTINCT b) AS unique_receivers
+MATCH (b:Account)-[t2:TRANSFERRED_TO]->(c:Account)
+WITH a, total_out, unique_receivers, COUNT(DISTINCT c) AS downstream_receivers
+RETURN a.id AS account, 
+       total_out, 
+       unique_receivers, 
+       downstream_receivers,
+       (total_out * 0.5 + unique_receivers * 10 + downstream_receivers * 5) AS risk_score
+ORDER BY risk_score DESC
+LIMIT 20;
+
+MATCH (s:Account {id:"ACC_45"})-[t:TRANSFERRED_TO]->(r:Account {id:"SHELL_3"})
+RETURN t.transaction_id, t.timestamp, t.amount;
+
+MATCH p=()-[:TRANSFERRED_TO]->()
+RETURN p LIMIT 25;
+
+PROFILE MATCH (a:Account)-[:TRANSFERRED_TO]->(b:Account)
+RETURN a,b LIMIT 10;
